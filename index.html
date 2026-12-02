@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch the Love 🐱💕</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Trebuchet MS', sans-serif;
+  background: linear-gradient(135deg, #ffe1eb, #eee0ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: #89516e;
+}
+
+.game {
+  width: 100%;
+  max-width: 440px;
+  background: #fffafd;
+  padding: 25px;
+  border-radius: 28px;
+  text-align: center;
+  box-shadow: 0 12px 40px #b77c9c33;
+}
+
+h1 {
+  color: #d66f9a;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  color: #aa8499;
+  font-size: 13px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.stat {
+  background: #fff0f5;
+  border-radius: 14px;
+  padding: 12px 5px;
+  font-size: 12px;
+}
+
+.stat b {
+  display: block;
+  font-size: 22px;
+  margin-top: 5px;
+}
+
+.arena {
+  height: 350px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 2px solid #f4d2e1;
+  background: linear-gradient(160deg, #fce3ed, #f7e9ff 55%, #e1f2ed);
+}
+
+.target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  font-size: 38px;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: bounce .5s infinite alternate;
+}
+
+@keyframes bounce {
+  to { margin-top: -7px; }
+}
+
+.start, .restart {
+  border: none;
+  border-radius: 30px;
+  background: #d77fa4;
+  color: white;
+  font-weight: bold;
+  padding: 13px 25px;
+  margin-top: 15px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.start:hover, .restart:hover {
+  background: #bd648c;
+}
+
+.message {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 17px;
+  background: #fff0f5;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: #fff0f2ee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 5;
+}
+
+.overlay h2 {
+  color: #bd7095;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.floating {
+  position: absolute;
+  pointer-events: none;
+  animation: float 0.8s forwards;
+  font-size: 24px;
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+}
+
+.secret {
+  margin-top: 15px;
+  font-size: 13px;
+  color: #c16d93;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+  <div style="font-size:40px">🐱💕🐈</div>
+
+  <h1>CATCH THE LOVE!</h1>
+
+  <p class="subtitle">
+    Mainan kecil untuk teman berantemku ♡
+  </p>
+
+  <div class="stats">
+    <div class="stat">
+      SCORE
+      <b id="score">0</b>
+    </div>
+
+    <div class="stat">
+      TIME
+      <b id="time">30</b>
+    </div>
+
+    <div class="stat">
+      LIVES
+      <b id="lives">❤️❤️❤️</b>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+
+    <div id="intro" class="overlay">
+      <div style="font-size:65px">😽</div>
+      <h2>Are you ready, cutie?</h2>
+      <p>Tap the cats to collect points!</p>
+    </div>
+
+    <div id="gameOver" class="overlay hidden">
+      <div id="endEmoji" style="font-size:65px">🥰</div>
+      <h2 id="endTitle">You did it!</h2>
+      <p id="endMessage"></p>
+      <button class="restart" onclick="startGame()">
+        PLAY AGAIN 💗
+      </button>
+    </div>
+
+  </div>
+
+  <p class="subtitle">
+    🐱 Cat +10 | 💗 Heart +20 | 💣 Bomb -1 life
+  </p>
+
+  <button class="start" id="startButton"
+    onclick="startGame()">
+    START GAME 🎮
+  </button>
+
+  <div class="message">
+    <b>💌 A little message for you</b>
+    <p id="secretMessage">
+      
+    </p>
+
+    <button class="secret" onclick="revealSecret()">
+      Buka pesan rahasia ✨
+    </button>
+  </div>
+
+</div>
+
+<script>
+let score = 0;
+let lives = 3;
+let time = 30;
+let timer;
+let spawner;
+let playing = false;
+
+const arena = document.getElementById("arena");
+const cats = [
+  "🐱", "😺", "😻", "🐈", "😽", "🐾"
+];
+
+function updateStats() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("time").textContent = time;
+
+  document.getElementById("lives").textContent =
+    "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+}
+
+function startGame() {
+  clearInterval(timer);
+  clearInterval(spawner);
+
+  score = 0;
+  lives = 3;
+  time = 30;
+  playing = true;
+
+  updateStats();
+
+  document.getElementById("intro").classList.add("hidden");
+  document.getElementById("gameOver").classList.add("hidden");
+
+  document.querySelectorAll(".target, .floating")
+    .forEach(el => el.remove());
+
+  document.getElementById("startButton").textContent =
+    "PLAYING...";
+
+  spawnTarget();
+
+  spawner = setInterval(spawnTarget, 650);
+
+  timer = setInterval(() => {
+    time--;
+    updateStats();
+
+    if (time <= 0) {
+      endGame();
+    }
+  }, 1000);
+}
+
+function spawnTarget() {
+  if (!playing) return;
+
+  const target = document.createElement("button");
+
+  target.className = "target";
+
+  const random = Math.random();
+
+  let type;
+
+  if (random < 0.15) {
+    type = "bomb";
+    target.textContent = "💣";
+  } else if (random < 0.35) {
+    type = "heart";
+    target.textContent = "💗";
+  } else {
+    type = "cat";
+    target.textContent =
+      cats[Math.floor(Math.random() * cats.length)];
+  }
+
+  target.style.left = (12 + Math.random() * 76) + "%";
+  target.style.top = (18 + Math.random() * 70) + "%";
+
+  target.addEventListener("click", () => {
+    if (!playing) return;
+
+    if (type === "bomb") {
+      lives--;
+      showFloating(target, "💥");
+    } else if (type === "heart") {
+      score += 20;
+      showFloating(target, "💖");
+    } else {
+      score += 10;
+      showFloating(target, "✨");
+    }
+
+    updateStats();
+    target.remove();
+
+    if (lives <= 0) {
+      endGame();
+    }
+  });
+
+  arena.appendChild(target);
+
+  setTimeout(() => {
+    if (target.isConnected) target.remove();
+  }, 1250);
+}
+
+function showFloating(target, emoji) {
+  const rect = target.getBoundingClientRect();
+  const arenaRect = arena.getBoundingClientRect();
+
+  const effect = document.createElement("span");
+
+  effect.className = "floating";
+  effect.textContent = emoji;
+
+  effect.style.left =
+    (rect.left - arenaRect.left) + "px";
+
+  effect.style.top =
+    (rect.top - arenaRect.top) + "px";
+
+  arena.appendChild(effect);
+
+  setTimeout(() => effect.remove(), 850);
+}
+
+function endGame() {
+  if (!playing) return;
+
+  playing = false;
+
+  clearInterval(timer);
+  clearInterval(spawner);
+
+  let emoji;
+  let title;
+
+  if (score >= 150) {
+    emoji = "🏆";
+    title = "CAT MASTER!";
+  } else if (score >= 70) {
+    emoji = "🥰";
+    title = "GOOD JOB, CUTIE!";
+  } else {
+    emoji = "🫶";
+    title = "YOU DID GREAT!";
+  }
+
+  document.getElementById("endEmoji").textContent = emoji;
+  document.getElementById("endTitle").textContent = title;
+
+  document.getElementById("endMessage").textContent =
+    "Skor kamu " + score +
+    " poin! Tapi hadiah paling berharga kalo ko hepi dan ketawa💗";
+
+  document.getElementById("gameOver").classList.remove("hidden");
+  document.getElementById("startButton").textContent = "PLAY AGAIN 🎮";
+}
+
+function revealSecret() {
+  document.getElementById("secretMessage").textContent =
+    "Ayo kita main PS, " +
+    "agar kita bisa hidup hehe";
+}
+</script>
+
+</body>
+</html>
